@@ -1,0 +1,33 @@
+Decision,Reason,Rows affected,Action
+Recover historical Torvik snapshots,Historical ratings are needed to compare pregame ratings with actual game results.,16790,"Retrieved 46 daily snapshots covering November 1 through December 16, 2026, from the Torvik Time Machine archive on December 17, 2026. Preserved the original snapshot dates and cached the extracted daily CSV files. Source: https://barttorvik.com/timemachine/bundles/2027_team_results_daily.zip"
+Standardize Torvik column names,The historical archive and current CSV use different column names.,16790,Renamed historical columns to match the current Torvik CSV.
+Automatically normalize team names,ESPN and Torvik use different spelling and punctuation.,170,"Converted names to lowercase, removed punctuation, and standardized State abbreviations."
+Manually correct unmatched team names,Some schools have different names across the two sources.,9,Matched nine additional teams using their ESPN IDs and verified Torvik names.
+Retain unrated teams,Adams State is a Division II school without a Torvik rating.,1,Retained the team and stored its Torvik name as NULL.
+Handle games against unrated opponents,Missing ratings should not artificially lower average opponent strength.,1,Retained game results but will exclude missing ratings from rating-based calculations.
+Exclude unfinished games,Unfinished games do not have final results.,0,Kept only games marked completed by ESPN.
+Remove duplicate game events,The same game may appear more than once in scoreboard responses.,0,Used the unique ESPN game ID to prevent duplicate games.
+Convert UTC timestamps to Eastern time,Games must be assigned to their correct Eastern calendar date.,214,Converted all retained game timestamps. 139 calendar dates changed among retained games.
+Restrict game date range,The analysis covers November 1 through December 16.,0,Excluded games outside the selected Eastern date range.
+Calculate efficiency margin,Question 1 compares winning percentage with adjusted efficiency margin.,17155,Calculated adjusted offensive efficiency minus adjusted defensive efficiency.
+Prevent duplicate database rows,Repeated pipeline runs should not inflate game counts or averages.,17709,Used primary keys and INSERT OR REPLACE. The rerun added zero rows.
+Create team-level game records,Each team must be analyzed independently.,428,"Created two team-game rows for every completed game, including opponent, location, score, margin and result."
+Separate shooting statistics,ESPN stores made and attempted shots together as text.,428,"Separated field goals, three-pointers and free throws into numeric made and attempted columns."
+Use total turnovers,Possession estimates must include team turnovers.,428,Used the ESPN totalTurnovers field rather than individual turnovers alone.
+Calculate estimated possessions,Question 4 requires pace and efficiency calculations.,428,Calculated FGA - OREB + TO + 0.475 * FTA. Both teams estimates will be averaged for game-level efficiency.
+Exclude did-not-play records,Players who did not participate should not affect per-game averages.,1976,Excluded athletes marked didNotPlay in the ESPN box scores.
+Preserve scoring discrepancy,Western Carolina has a two-point discrepancy between the scoreboard and box score.,1,"For game 401909730, retained the scoreboard score of 63 and original player and shooting totals of 61 without inventing missing points."
+Validate player scoring totals,Player statistics should agree with team scores.,428,Compared summed player points with final team scores. Confirmed agreement in 427 of 428 team-game records.
+Prevent duplicate team and player records,Repeated pipeline runs must not inflate statistics.,5072,Used composite primary keys and INSERT OR REPLACE. Verified unchanged row counts after rerunning both loads.
+Handle newly unmatched opponents,New opponents may have different names across ESPN and Torvik.,1,"Apply automatic normalization and manual ID mappings. Retain unresolved teams with NULL ratings, flag them for review and exclude them from rating-dependent calculations."
+Use latest ratings for current team comparisons,Current team comparisons require ratings from the same snapshot date.,18,"Used the latest available Torvik snapshot for Questions 1, 2 and 4 while retaining game results from the entire observation period."
+Define close games,A consistent definition is needed to compare close wins and losses across teams.,39,Classified games with an absolute scoring margin of five points or fewer as close games.
+Calculate five-game rolling margins,Recent performance may differ from overall season performance.,215,Used a SQL window function ordered chronologically within each team. Chart 3 includes only complete five-game windows.
+Average both team possession estimates,"Both teams participate in the same game, but their estimated possession counts may differ slightly.",214,Averaged the two team possession estimates to produce one shared estimate per game.
+Calculate possession-weighted efficiency,A simple average of individual game efficiencies would give equal weight to games with different numbers of possessions.,18,Divided total points scored and allowed by total estimated possessions and multiplied by 100.
+Define leading scorer by total points,Total points measure cumulative scoring contribution throughout the observation period.,18,"Ranked players within each team by total points, using player ID as a deterministic tiebreaker."
+Use official team scores for scoring shares,Summed player points may differ from official team scores because of source discrepancies.,18,Used total points from team_games as the denominator when calculating each leading scorer contribution.
+Prevent look-ahead bias in predictions,Ratings dated on or after a game may already incorporate its result.,213,Selected the latest historical Torvik snapshot dated strictly before each game.
+Exclude games without earlier snapshots,A prediction cannot be evaluated without an earlier ratings snapshot.,1,Excluded these games from the Q6 accuracy calculation while retaining their game records.
+Exclude games without both Barthag ratings,Both teams require valid ratings to identify a favorite.,1,Excluded games with missing ratings from Q6 prediction accuracy calculations.
+Exclude tied Barthag predictions,Identical ratings do not identify a unique favorite.,0,Excluded games with identical Barthag ratings from the prediction accuracy denominator.
